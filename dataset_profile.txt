@@ -1,0 +1,16 @@
+FINAL DATASET PROFILE
+==================================================
+Total records                 : 195
+Total columns                 : 46
+Date range                    : 2025-01-01 to 2026-04-14
+Missing % (max after cleaning): 100.00%
+Unique officers               : 88
+Unique locations              : 126
+Unique plate numbers          : N/A
+Unique offence codes          : 40
+Top location                  : Jalan Kenanga
+Top officer                   : Mohamad Shahrul Imman Bin Senan
+Top offence category          : Parking Violation
+Average monthly compounds     : 12.2
+Total compounds amount (if Amount exists): N/A
+Weekend compounds %           : 15.9%

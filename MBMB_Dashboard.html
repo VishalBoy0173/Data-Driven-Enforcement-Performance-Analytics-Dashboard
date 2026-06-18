@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MBMB Compound Analytics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 50%, #2563eb 100%);
+    padding: 20px 30px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .header-icon { font-size: 2rem; }
+  .header-title { font-size: 1.5rem; font-weight: 700; letter-spacing: 0.5px; }
+  .header-subtitle { font-size: 0.8rem; opacity: 0.8; margin-top: 2px; }
+  .header-badge {
+    background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+    padding: 6px 14px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;
+  }
+
+  /* Filters */
+  .filters {
+    background: #1e293b; padding: 14px 30px;
+    display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+    border-bottom: 1px solid #334155;
+  }
+  .filter-label { font-size: 0.75rem; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+  .filter-group { display: flex; align-items: center; gap: 8px; }
+  select {
+    background: #0f172a; color: #e2e8f0; border: 1px solid #334155;
+    padding: 6px 12px; border-radius: 8px; font-size: 0.85rem; cursor: pointer;
+    outline: none; transition: border-color 0.2s;
+  }
+  select:hover, select:focus { border-color: #3b82f6; }
+  .btn-reset {
+    background: #3b82f6; color: white; border: none; padding: 7px 16px;
+    border-radius: 8px; font-size: 0.82rem; cursor: pointer; font-weight: 600;
+    transition: background 0.2s;
+  }
+  .btn-reset:hover { background: #2563eb; }
+  .data-info { margin-left: auto; font-size: 0.75rem; color: #64748b; }
+
+  /* KPI Cards */
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 16px; padding: 20px 30px 0;
+  }
+  .kpi-card {
+    background: #1e293b; border-radius: 14px; padding: 20px 22px;
+    border: 1px solid #334155; position: relative; overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+  .kpi-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+  .kpi-card.blue::before { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+  .kpi-card.green::before { background: linear-gradient(90deg, #10b981, #34d399); }
+  .kpi-card.purple::before { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+  .kpi-card.orange::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .kpi-icon { font-size: 1.6rem; margin-bottom: 10px; }
+  .kpi-label { font-size: 0.72rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+  .kpi-value { font-size: 2rem; font-weight: 800; margin: 4px 0; line-height: 1; }
+  .kpi-card.blue .kpi-value { color: #60a5fa; }
+  .kpi-card.green .kpi-value { color: #34d399; }
+  .kpi-card.purple .kpi-value { color: #a78bfa; }
+  .kpi-card.orange .kpi-value { color: #fbbf24; }
+  .kpi-sub { font-size: 0.72rem; color: #64748b; margin-top: 4px; }
+
+  /* Charts Grid */
+  .charts-grid {
+    display: grid; gap: 16px; padding: 16px 30px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .chart-card {
+    background: #1e293b; border-radius: 14px; padding: 20px;
+    border: 1px solid #334155;
+  }
+  .chart-card.wide { grid-column: 1 / -1; }
+  .chart-title {
+    font-size: 0.85rem; font-weight: 700; color: #cbd5e1;
+    text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .chart-title span { font-size: 1rem; }
+  .chart-wrap { position: relative; height: 260px; }
+  .chart-wrap.tall { height: 320px; }
+
+  /* Bottom Row */
+  .bottom-grid {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px; padding: 0 30px 30px;
+  }
+  .table-card {
+    background: #1e293b; border-radius: 14px; padding: 20px;
+    border: 1px solid #334155;
+  }
+  .table-card .chart-title { margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  th { color: #64748b; font-weight: 600; text-align: left; padding: 6px 8px;
+       border-bottom: 1px solid #334155; text-transform: uppercase; font-size: 0.68rem; }
+  td { padding: 7px 8px; border-bottom: 1px solid #1e293b; color: #cbd5e1; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #0f172a; }
+  .rank-badge {
+    display: inline-block; width: 20px; height: 20px; border-radius: 50%;
+    background: #1e40af; color: #93c5fd; font-size: 0.65rem; font-weight: 700;
+    text-align: center; line-height: 20px;
+  }
+  .bar-inline {
+    height: 4px; border-radius: 2px; background: #3b82f6;
+    margin-top: 3px; transition: width 0.3s;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center; padding: 12px; color: #334155; font-size: 0.72rem;
+    border-top: 1px solid #1e293b;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">🏛️</div>
+    <div>
+      <div class="header-title">MBMB Compound Analytics Dashboard</div>
+      <div class="header-subtitle">Majlis Bandaraya Melaka Bersejarah — Traffic & Parking Enforcement</div>
+    </div>
+  </div>
+  <div class="header-badge">📊 110,246 Records</div>
+</div>
+
+<div class="filters">
+  <span class="filter-label">🔽 Filters</span>
+  <div class="filter-group">
+    <label class="filter-label">Year</label>
+    <select id="filterYear" onchange="applyFilters()">
+      <option value="all">All Years</option>
+      <option value="2025">2025</option>
+      <option value="2026">2026</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label class="filter-label">Month</label>
+    <select id="filterMonth" onchange="applyFilters()">
+      <option value="all">All Months</option>
+      <option value="1">January</option><option value="2">February</option>
+      <option value="3">March</option><option value="4">April</option>
+      <option value="5">May</option><option value="6">June</option>
+      <option value="7">July</option><option value="8">August</option>
+      <option value="9">September</option><option value="10">October</option>
+      <option value="11">November</option><option value="12">December</option>
+    </select>
+  </div>
+  <button class="btn-reset" onclick="resetFilters()">↺ Reset</button>
+  <div class="data-info" id="dataInfo">Showing all 110,246 records</div>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-row">
+  <div class="kpi-card blue">
+    <div class="kpi-icon">📋</div>
+    <div class="kpi-label">Total Compounds</div>
+    <div class="kpi-value" id="kpiTotal">110,246</div>
+    <div class="kpi-sub">All enforcement records</div>
+  </div>
+  <div class="kpi-card green">
+    <div class="kpi-icon">💰</div>
+    <div class="kpi-label">Total Revenue (RM)</div>
+    <div class="kpi-value" id="kpiAmount">RM 8.12M</div>
+    <div class="kpi-sub">Compound fines collected</div>
+  </div>
+  <div class="kpi-card purple">
+    <div class="kpi-icon">👮</div>
+    <div class="kpi-label">Active Officers</div>
+    <div class="kpi-value" id="kpiOfficers">111</div>
+    <div class="kpi-sub">Enforcement personnel</div>
+  </div>
+  <div class="kpi-card orange">
+    <div class="kpi-icon">📍</div>
+    <div class="kpi-label">Unique Locations</div>
+    <div class="kpi-value" id="kpiLocations">2,537</div>
+    <div class="kpi-sub">Enforcement zones</div>
+  </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="charts-grid">
+  <div class="chart-card wide">
+    <div class="chart-title"><span>📈</span> Monthly Compound Trend</div>
+    <div class="chart-wrap">
+      <canvas id="lineChart"></canvas>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title"><span>📍</span> Top 10 Locations</div>
+    <div class="chart-wrap tall">
+      <canvas id="barChart"></canvas>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title"><span>🔵</span> Offence Categories</div>
+    <div class="chart-wrap tall">
+      <canvas id="pieChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Tables -->
+<div class="bottom-grid">
+  <div class="table-card">
+    <div class="chart-title"><span>👮</span> Top Officers</div>
+    <table>
+      <thead><tr><th>#</th><th>Officer Name</th><th>Compounds</th></tr></thead>
+      <tbody id="officerTable"></tbody>
+    </table>
+  </div>
+  <div class="table-card">
+    <div class="chart-title"><span>🚗</span> Vehicle Types</div>
+    <table>
+      <thead><tr><th>Type</th><th>Count</th><th>Bar</th></tr></thead>
+      <tbody id="vehicleTable"></tbody>
+    </table>
+  </div>
+  <div class="table-card">
+    <div class="chart-title"><span>🗺️</span> Area Summary</div>
+    <table>
+      <thead><tr><th>Area</th><th>Count</th><th>Amount (RM)</th></tr></thead>
+      <tbody id="areaTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="footer">MBMB Dashboard · Data: mbmb_dashboard_ready.csv · Built with Chart.js</div>
+
+<script>
+// ── RAW DATA ─────────────────────────────────────────────────────────────────
+const RAW = {
+  monthly: [
+    {year:2025,month:1,count:6627,amount:502940},{year:2025,month:2,count:5108,amount:408900},
+    {year:2025,month:3,count:4724,amount:331480},{year:2025,month:4,count:5580,amount:442980},
+    {year:2025,month:5,count:5861,amount:419290},{year:2025,month:6,count:6461,amount:503330},
+    {year:2025,month:7,count:7434,amount:532440},{year:2025,month:8,count:7263,amount:511830},
+    {year:2025,month:9,count:7074,amount:493580},{year:2025,month:10,count:7830,amount:586220},
+    {year:2025,month:11,count:7888,amount:577070},{year:2025,month:12,count:6969,amount:485890},
+    {year:2026,month:1,count:7145,amount:563270},{year:2026,month:2,count:6162,amount:437580},
+    {year:2026,month:3,count:5010,amount:368260},{year:2026,month:4,count:6132,amount:472650},
+    {year:2026,month:5,count:6978,amount:486040}
+  ],
+  top_locations: [
+    {location:"TAMAN MELAKA RAYA",count:10608},{location:"PLAZA MAHKOTA",count:10484},
+    {location:"JALAN BUNGA RAYA",count:5287},{location:"JALAN MERDEKA",count:4077},
+    {location:"JALAN PARAMESWARA",count:3898},{location:"JALAN TUN SRI LANANG",count:3863},
+    {location:"MELAKA RAYA",count:3689},{location:"JALAN BENDAHARA",count:2808},
+    {location:"BANDA HILIR",count:2678},{location:"MELAKA",count:2184}
+  ],
+  offence_categories: [
+    {category:"Parking",count:101446},{category:"Other",count:3993},
+    {category:"Licensing",count:2853},{category:"Illegal Advertising",count:1648},
+    {category:"Littering",count:306}
+  ],
+  vehicle_types: [
+    {type:"Kereta",count:98491},{type:"Motosikal",count:4032},
+    {type:"Van",count:1243},{type:"Lori",count:1101},{type:"Bas",count:215}
+  ],
+  top_officers: [
+    {name:"Shamill Himmyzal Bin Abd. Rahim",count:11218},
+    {name:"Md Zulkifli Bin Senin",count:8551},
+    {name:"Muhammad Shafi Bin Roslan",count:8313},
+    {name:"Mohd Saiful Bin Mustafa",count:8075},
+    {name:"Sathiah A/L Rajdran",count:7709},
+    {name:"Mohd Hishamuddin Bin Sabdin",count:6813},
+    {name:"Shamsur Redzuan Bin Samsudin",count:6112},
+    {name:"Muhammad Aliffaiz Bin Mahat",count:6037},
+    {name:"Hirmahwan Bin Ramli",count:5933},
+    {name:"Mohammad Noor Hakkim Bin Ameran",count:4610}
+  ],
+  area_data: [
+    {area:"BANDAR HILIR",count:57965,amount:3647720},
+    {area:"KOTA LAKSAMANA",count:28339,amount:2271200},
+    {area:"KESIDANG",count:12694,amount:639700},
+    {area:"DUYONG",count:2064,amount:233300},
+    {area:"PAYA RUMPUT",count:1602,amount:353320},
+    {area:"BACHANG",count:1231,amount:85260},
+    {area:"BUKIT BARU",count:1195,amount:89870},
+    {area:"PENGKALAN BATU",count:931,amount:104380}
+  ]
+};
+
+const MONTHS = ["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const PALETTE = ["#3b82f6","#10b981","#f59e0b","#8b5cf6","#ef4444","#06b6d4","#f97316","#84cc16","#ec4899","#14b8a6"];
+
+// ── CHART INSTANCES ──────────────────────────────────────────────────────────
+let lineChart, barChart, pieChart;
+
+function initCharts() {
+  Chart.defaults.color = '#94a3b8';
+  Chart.defaults.borderColor = '#334155';
+
+  // Line Chart
+  lineChart = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: { labels: [], datasets: [] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+                 tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()}` } } },
+      scales: {
+        x: { grid: { color: '#1e293b' }, ticks: { font: { size: 10 } } },
+        y: { grid: { color: '#1e293b' }, ticks: { font: { size: 10 }, callback: v => v.toLocaleString() } }
+      }
+    }
+  });
+
+  // Bar Chart (horizontal)
+  barChart = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: { labels: [], datasets: [] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+                 tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.x.toLocaleString()} compounds` } } },
+      scales: {
+        x: { grid: { color: '#1e293b' }, ticks: { font: { size: 10 }, callback: v => v.toLocaleString() } },
+        y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  // Pie Chart
+  pieChart = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: { labels: [], datasets: [] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 }, padding: 10 } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed.toLocaleString()} (${((ctx.parsed/ctx.dataset.data.reduce((a,b)=>a+b,0))*100).toFixed(1)}%)` } }
+      }
+    }
+  });
+
+  renderAll();
+}
+
+function getFiltered() {
+  const yr = document.getElementById('filterYear').value;
+  const mo = document.getElementById('filterMonth').value;
+  return RAW.monthly.filter(r =>
+    (yr === 'all' || r.year == yr) &&
+    (mo === 'all' || r.month == mo)
+  );
+}
+
+function renderAll() {
+  const filtered = getFiltered();
+  const yr = document.getElementById('filterYear').value;
+  const mo = document.getElementById('filterMonth').value;
+
+  const totalCount = filtered.reduce((s, r) => s + r.count, 0);
+  const totalAmt = filtered.reduce((s, r) => s + r.amount, 0);
+
+  // KPIs
+  document.getElementById('kpiTotal').textContent = totalCount.toLocaleString();
+  document.getElementById('kpiAmount').textContent = 'RM ' + (totalAmt >= 1e6 ? (totalAmt/1e6).toFixed(2)+'M' : totalAmt.toLocaleString());
+  document.getElementById('dataInfo').textContent = `Showing ${totalCount.toLocaleString()} records`;
+
+  // Line chart
+  const labels = filtered.map(r => `${MONTHS[r.month]} ${r.year}`);
+  lineChart.data.labels = labels;
+  lineChart.data.datasets = [
+    { label: 'Compounds', data: filtered.map(r => r.count), borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.1)', fill: true, tension: 0.4, pointRadius: 4, pointHoverRadius: 6 },
+    { label: 'Revenue (RM)', data: filtered.map(r => r.amount), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', fill: true, tension: 0.4, pointRadius: 4, pointHoverRadius: 6, yAxisID: 'y' }
+  ];
+  lineChart.update();
+
+  // Bar chart (locations — static since we don't have location-level year/month data)
+  barChart.data.labels = RAW.top_locations.map(l => l.location);
+  barChart.data.datasets = [{
+    data: RAW.top_locations.map(l => l.count),
+    backgroundColor: PALETTE,
+    borderRadius: 4
+  }];
+  barChart.update();
+
+  // Pie chart
+  pieChart.data.labels = RAW.offence_categories.map(o => o.category);
+  pieChart.data.datasets = [{
+    data: RAW.offence_categories.map(o => o.count),
+    backgroundColor: PALETTE,
+    borderWidth: 2, borderColor: '#1e293b', hoverOffset: 8
+  }];
+  pieChart.update();
+
+  // Officer table
+  const maxOff = RAW.top_officers[0].count;
+  document.getElementById('officerTable').innerHTML = RAW.top_officers.map((o, i) => `
+    <tr>
+      <td><span class="rank-badge">${i+1}</span></td>
+      <td>${o.name}</td>
+      <td><strong>${o.count.toLocaleString()}</strong>
+        <div class="bar-inline" style="width:${(o.count/maxOff*100).toFixed(0)}%; background:${PALETTE[i%PALETTE.length]}"></div>
+      </td>
+    </tr>`).join('');
+
+  // Vehicle table
+  const maxV = RAW.vehicle_types[0].count;
+  document.getElementById('vehicleTable').innerHTML = RAW.vehicle_types.map((v, i) => `
+    <tr>
+      <td>${v.type}</td>
+      <td><strong>${v.count.toLocaleString()}</strong></td>
+      <td style="width:80px"><div class="bar-inline" style="width:${(v.count/maxV*100).toFixed(0)}%; background:${PALETTE[i]}"></div></td>
+    </tr>`).join('');
+
+  // Area table
+  document.getElementById('areaTable').innerHTML = RAW.area_data.map(a => `
+    <tr>
+      <td>${a.area}</td>
+      <td>${a.count.toLocaleString()}</td>
+      <td style="color:#34d399">RM ${(a.amount/1000).toFixed(0)}K</td>
+    </tr>`).join('');
+}
+
+function applyFilters() { renderAll(); }
+function resetFilters() {
+  document.getElementById('filterYear').value = 'all';
+  document.getElementById('filterMonth').value = 'all';
+  renderAll();
+}
+
+window.addEventListener('load', initCharts);
+</script>
+</body>
+</html>
